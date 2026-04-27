@@ -6,23 +6,23 @@ import { classifyAsl, SUPPORTED_LETTERS, type AslLetter } from "@/lib/asl";
 // 7 gesture categories produced by MediaPipe's GestureRecognizer model,
 // mapped to pitch-flavoured phrases for ImpactLens.
 const GESTURE_VOCAB: Record<string, string> = {
-  Thumb_Up:     "I endorse this approach.",
-  Thumb_Down:   "This is the problem we hit.",
-  Open_Palm:    "We have built and shipped.",
-  Closed_Fist:  "We are committed.",
-  Pointing_Up:  "Our next milestone is",
-  Victory:      "We have two key wins:",
-  ILoveYou:     "This is for the community.",
+  Thumb_Up:     "I appreciate your support, thank you so much for believing in this.",
+  Thumb_Down:   "We identified the core problem and we are working hard to fix it.",
+  Open_Palm:    "Hello and welcome, we have built and shipped this product for you.",
+  Closed_Fist:  "We are fully committed to making this a success, no matter what it takes.",
+  Pointing_Up:  "Our next milestone is right ahead and we are excited to reach it together.",
+  Victory:      "We achieved two key wins that prove our approach is working great.",
+  ILoveYou:     "Thank you, goodbye, and we love this community with all our heart.",
 };
 
 const GESTURE_LABELS: Record<string, string> = {
-  Thumb_Up:     "👍 Endorse",
+  Thumb_Up:     "👍 Thank You",
   Thumb_Down:   "👎 Problem",
-  Open_Palm:    "✋ Built",
+  Open_Palm:    "✋ Hello",
   Closed_Fist:  "✊ Committed",
   Pointing_Up:  "☝ Milestone",
-  Victory:      "✌ Two wins",
-  ILoveYou:     "🤟 Community",
+  Victory:      "✌ Victory",
+  ILoveYou:     "🤟 Thank You Goodbye",
   None:         "",
 };
 
@@ -459,12 +459,12 @@ export default function LiveGestureCapture({ onPhrase }: Props) {
     const sw = Math.min(w - sx, half * 2 * w);
     const sh = Math.min(h - sy, half * 2 * h);
     const out = document.createElement("canvas");
-    out.width = 320;
-    out.height = 320;
+    out.width = 480;
+    out.height = 480;
     const octx = out.getContext("2d");
     if (!octx) return;
-    octx.drawImage(video, sx, sy, sw, sh, 0, 0, 320, 320);
-    const dataUrl = out.toDataURL("image/jpeg", 0.85);
+    octx.drawImage(video, sx, sy, sw, sh, 0, 0, 480, 480);
+    const dataUrl = out.toDataURL("image/jpeg", 0.9);
 
     setAiThinking(true);
     setAiReason("");
@@ -728,7 +728,7 @@ export default function LiveGestureCapture({ onPhrase }: Props) {
               {(
                 [
                   { id: "off",   label: "7 Common" },
-                  { id: "rules", label: "ASL · rules" },
+                  { id: "rules", label: "ASL · rules (A-Y)" },
                   { id: "ai",    label: "🧠 ASL · Z.AI live" },
                 ] as { id: AslEngine; label: string }[]
               ).map((m) => (
@@ -764,12 +764,12 @@ export default function LiveGestureCapture({ onPhrase }: Props) {
         <div className="rounded-xl border border-white/10 bg-white/5 p-3 space-y-2">
           <div className="flex items-center justify-between gap-2">
             <div className="text-[10px] uppercase tracking-wider text-white/40">
-              Spelling buffer · {aslEngine === "ai" ? "Z.AI vision (full A-Z)" : "rule-based (12 letters)"}
+              Spelling buffer · {aslEngine === "ai" ? "Z.AI vision (full A-Z)" : "rule-based (A-Y, 25 letters)"}
             </div>
             <div className="text-[10px] text-white/40">
-              {aslEngine === "ai"
-                ? "auto-fires on steady hand · ~1.5s/letter"
-                : `supported: ${SUPPORTED_LETTERS.join(", ")}`}
+            {aslEngine === "ai"
+              ? "auto-fires on steady hand · ~1.5s/letter"
+              : `A-Y (25 letters) · J/Z need motion`}
             </div>
           </div>
           <div
@@ -823,7 +823,7 @@ export default function LiveGestureCapture({ onPhrase }: Props) {
           <div className="text-[10px] text-white/40 leading-snug">
             {aslEngine === "ai"
               ? "Z.AI GLM-4.5V identifies the letter from a cropped hand image. Hold the shape steady for ~800ms — the inflight indicator confirms it's analysing. Full A-Z including motion letters J and Z."
-              : "Rule-based static-shape recognition over MediaPipe landmarks. 12-letter subset. Hold each letter ~700ms; pause >1.5s for a space."}
+              : "Rule-based static-shape recognition over MediaPipe landmarks. 25 letters (A-Y, excludes J/Z which need motion). Hold each letter ~700ms; pause >1.5s for a space."}
             {" "}
             {aiReason && aslEngine === "ai" && (
               <span className="block mt-1 italic text-white/60">↳ {aiReason}</span>

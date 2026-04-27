@@ -2,19 +2,17 @@
 
 > Every builder deserves a fair shot. **No voice required. No fakers rewarded.**
 
-The grant system is broken in two directions at once — it excludes people who can't speak well, and it rewards people who fake impact. ImpactLens fixes both: multimodal pitches, GitHub-grounded scoring, on-chain attestation. Built in one day at the **2026 BETA Hackathon** (Frontier Tower, San Francisco).
+The grant system is broken in two directions at once — it excludes people who can't speak well, and it rewards people who fake impact. ImpactLens fixes both: multimodal pitches, GitHub-grounded scoring, on-chain attestation. Built at the **2026 BETA Hackathon** (Frontier Tower, San Francisco).
 
 | Track | How ImpactLens hits it |
 |---|---|
 | **Crypto & Agents (GCC)** — primary | DAO-grants evaluator agent · fund-allocation tooling · impact evaluation · AI-safety credibility check · on-chain EAS attestations |
-| **Voice & Vision** | Multimodal pitch input: voice (Web Speech), symbol-board AAC, gesture and eye-gaze placeholders for MediaPipe |
+| **Voice & Vision** | Multimodal pitch input: voice (Web Speech), ASL fingerspelling (MediaPipe + GLM-4.5V), gesture recognition, symbol-board AAC, eye-gaze |
 | **AI Native** | The artifact is the **on-chain attestation**, not the chat. New format: portable, verifiable, fraud-resistant impact receipts |
-
-The reviewer's brief said it best: **"your impact is in your code, not your charisma."**
 
 ---
 
-## Why this is the strongest pitch in the room
+## Why This Matters
 
 - **1B+** people globally have communication / speech disabilities. None of them are first-class citizens of the grant world today.
 - **$140M+** distributed by Gitcoin / Optimism RetroPGF — with documented sybil and inflation problems.
@@ -23,35 +21,122 @@ The reviewer's brief said it best: **"your impact is in your code, not your char
 
 ---
 
-## Quickstart
+## Features
 
-```bash
-npm install
-cp .env.example .env.local           # fill ZAI_API_KEY (or ANTHROPIC_API_KEY)
-npm run dev                            # http://localhost:3000
-```
+### 1. Multimodal Pitch Input (Accessibility-First)
 
-That alone gives you the full demo loop: multimodal apply → GitHub fingerprint → AI scoring → reviewer panel → mock on-chain attestation.
+Applicants can pitch using **any** modality — no voice or typing required:
 
-### Optional escalations
-
-| Goal | Add to `.env.local` | Then |
+| Mode | How it works | Accessibility |
 |---|---|---|
-| Higher GitHub rate limit (5k/h) | `GITHUB_TOKEN` | dev server picks it up |
-| Real on-chain attestation on Base Sepolia | `EAS_PRIVATE_KEY`, `BASE_SEPOLIA_RPC_URL` | `npm run register:schema` → paste UID into `EAS_SCHEMA_UID` |
+| **Text** | Standard text input | Baseline |
+| **Voice** | Browser Web Speech API, real-time transcription | Speech-capable users |
+| **Symbol Board (AAC)** | Tap semantic tiles (Problem, Who, How, Built) to compose a pitch | Non-verbal / AAC users |
+| **ASL Fingerspelling** | MediaPipe hand tracking + rule-based classifier (25 letters A-Y) or Z.AI GLM-4.5V vision AI (full A-Z) | Deaf / hard-of-hearing signers |
+| **Gesture** | 7 MediaPipe gestures → full sentences (thumbs up, open palm, victory, etc.) | Motor-impaired users |
+| **Eye Gaze** | Placeholder for eye-tracking pitch input | Locked-in / severe motor disability |
 
-Funded a brand-new wallet from a faucet ([Alchemy Base Sepolia](https://www.alchemy.com/faucets/base-sepolia)) — 0.01 ETH covers the schema register + dozens of attestations.
+All modalities feed the same downstream evaluation pipeline — the scoring doesn't know or care how you communicated.
+
+### 2. ASL Recognition & Transcription
+
+Full ASL support with two engines:
+
+- **Rule-based** (client-side, zero latency): MediaPipe hand landmarks → geometric templates for 25 static handshapes (A-Y). Runs at 30fps in the browser via WebAssembly.
+- **AI-powered** (GLM-4.5V vision): Crops the hand region from the camera feed, sends to Z.AI for recognition. Full A-Z including motion letters J and Z. Detailed per-letter handshape reference in the system prompt for maximum accuracy.
+- **Video transcription**: Upload a signing video → extract keyframes → per-frame letter recognition + sentence-level batch translation.
+
+### 3. GitHub Fingerprint (Ground Truth)
+
+Every application is grounded in **actual code**, not just promises:
+
+- **Velocity** — commit frequency over the last 90 days
+- **Contributor diversity** — unique contributors
+- **Engagement** — issues closed, PRs merged
+- **Star health** — penalizes suspicious star patterns (spikes, stars-without-commits)
+
+### 4. AI Impact Evaluation
+
+Four sub-scores, each 0–25, total 0–100:
+
+| Score | What it measures |
+|---|---|
+| **Utility** | Real-world usefulness — does this solve a problem people have? |
+| **Innovation** | Is this novel or just a clone? |
+| **Technical** | Code quality, architecture, derived from GitHub signals |
+| **Credibility** | Cross-references pitch claims against GitHub evidence. "Team of 10" with 1 contributor? Penalized. |
+
+Primary: Z.AI GLM-4.5 · Fallback: Anthropic Claude · Mock mode: works without any API key using GitHub signals alone.
+
+### 5. Fraud Detection
+
+Five explainable heuristics — every flag comes with a human-verifiable detail string:
+
+| Flag | Severity | Trigger |
+|---|---|---|
+| `ghost-repo` | high | ≥50 stars but <3 commits in 90d and <3 contributors |
+| `star-spike` | medium | >60% of total stars accumulated in last 30 days |
+| `thin-contributor-graph` | low | Pitch references "team"/"we" but repo has 1 contributor |
+| `ai-generated-pitch` | medium | 3+ LLM-typical phrases ("leverage", "cutting-edge", etc.) |
+| `ghost-repo` (variant) | high | Repo created <14 days ago but 100+ stars |
+| `duplicate-face` | high | Same face descriptor submitted on multiple applications |
+
+### 6. Face Verification & Liveness
+
+Optional browser-based identity verification using MediaPipe Face Landmarker:
+
+- **Liveness detection**: Blink and head-turn challenges to prevent photo spoofing
+- **Face descriptor**: Mesh-derived numeric fingerprint stored per application
+- **Duplicate detection**: Compares face descriptors across all applications to catch sybil attempts
+
+### 7. Vision Analysis
+
+Image and video analysis of pitch media via GLM-4.5V:
+
+- Upload screenshots, demos, or product videos alongside your pitch
+- AI analyzes visual evidence to validate claims
+- Video keyframe extraction and per-frame analysis
+
+### 8. 3D Avatar Narrator
+
+Interactive avatar that reads evaluation results aloud with lip-sync and body animation:
+
+- **SpatialReal SDK** for 3D avatar rendering via WebSocket
+- **Server-side TTS**: OpenAI TTS → Z.AI GLM-TTS → Microsoft Edge TTS (free fallback)
+- PCM16 audio streaming with real-time lip-sync and gesture animation
+- Female voice (Emma) by default, configurable
+
+### 9. On-Chain Attestation (EAS)
+
+Publish evaluation results permanently on **Base Sepolia** via Ethereum Attestation Service:
+
+- Schema: project name, GitHub URL, total score, sub-scores, fraud flags, rationale
+- **Real attestation** with `EAS_PRIVATE_KEY` set, or **deterministic mock UID** (keccak of stable inputs) for demos
+- A builder in 2030 can prove they scored 87/100 in 2026
+
+### 10. Reviewer Dashboard
+
+Sorted, filterable panel for grant reviewers:
+
+- Applications ranked by composite score
+- Fraud flags surfaced with visual badges
+- Video/transcript/face-ID/on-chain status indicators
+- One-click evaluate, re-evaluate, and attest
 
 ---
 
-## Demo flow (90 seconds, on stage)
+## Tech Stack
 
-1. **Open `/`** — read the manifesto + the four counters (1B / $140M / 30% / 0).
-2. **Click "Apply for a grant" → choose "Symbol board"**. Tap *Problem*, *Who*, *How*, *Built* tiles to assemble a pitch without typing a word. Submit.
-3. **Watch the per-application page** — click *Run evaluation*. The page fetches the GitHub fingerprint (commits, contributors, issues, star timeline), computes 4 sub-scores, runs fraud heuristics, then asks Z.AI to score utility / innovation / technical / credibility against the GitHub evidence.
-4. **Submit a fake-looking project** for contrast — paste a brand-new repo with bought-stars pattern. Watch the *Star spike* and *Ghost repo* fraud flags surface, dragging credibility to ~5/25.
-5. **Click "Publish attestation"** — the mock UID prints (or real Base Sepolia tx if keys are set). The receipt is permanent: a builder in 2030 can prove they scored 87/100 in 2026.
-6. **Click "Reviewer panel"** — applications sorted by score, fraud-flagged ones surfaced.
+| Layer | Technologies |
+|---|---|
+| **Frontend** | Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS |
+| **Backend** | Next.js Route Handlers, Node.js runtime |
+| **AI/ML** | Z.AI GLM-4.5 / GLM-4.5V, OpenAI TTS, Anthropic Claude (fallback) |
+| **On-device ML** | MediaPipe Tasks Vision (Face Landmarker, Gesture Recognizer, Hand Landmarks) — runs in-browser via WASM |
+| **Avatar** | SpatialReal SDK (@spatialwalk/avatarkit), edge-tts-universal |
+| **Blockchain** | Ethereum Attestation Service (EAS), ethers v6, Base Sepolia |
+| **Data** | Filesystem JSON store (zero-config, no database needed) |
+| **Validation** | Zod schemas on all API routes |
 
 ---
 
@@ -60,90 +145,158 @@ Funded a brand-new wallet from a faucet ([Alchemy Base Sepolia](https://www.alch
 ```
 Next.js 15 (App Router) + TypeScript + Tailwind
 ├── app/
-│   ├── page.tsx                 manifesto + dual entry (apply / review)
-│   ├── apply/page.tsx           multimodal pitch form
-│   ├── a/[id]/page.tsx          per-application: scores, fingerprint, fraud flags, attest
-│   ├── review/page.tsx          reviewer panel sorted by total score
+│   ├── page.tsx                    Landing — manifesto + dual entry (apply / review)
+│   ├── apply/page.tsx              Multimodal pitch form (6 input modes)
+│   ├── a/[id]/page.tsx             Application detail: scores, fingerprint, fraud, avatar, attest
+│   ├── review/page.tsx             Reviewer dashboard sorted by score
+│   ├── asl-demo/page.tsx           Standalone ASL recognition demo
 │   └── api/
-│       ├── applications[/[id]]  CRUD on application JSON files
-│       ├── github/analyze       fetch + score GitHub fingerprint
-│       ├── evaluate             github + fraud + LLM → structured impact score
-│       └── attest               EAS attestation (Base Sepolia) or deterministic mock
+│       ├── applications[/[id]]     CRUD for application JSON files
+│       ├── evaluate                GitHub fingerprint → fraud detection → LLM scoring
+│       ├── github/analyze          Fetch + derive GitHub sub-scores
+│       ├── attest                  EAS attestation (Base Sepolia) or mock UID
+│       ├── asl/recognize           Single-frame ASL letter → GLM-4.5V
+│       ├── asl/transcribe-video    Multi-frame ASL → sentence translation
+│       ├── vision/analyze          Image analysis via GLM-4.5V
+│       ├── vision/analyze-video    Video keyframe analysis
+│       ├── transcribe              Speech-to-text for audio/video
+│       ├── avatar/session-token    SpatialReal SDK auth
+│       ├── avatar/tts              Multi-backend TTS (OpenAI → Z.AI → Edge TTS)
+│       ├── uploads/video           Video upload handler
+│       └── videos/[id]             Video streaming/serving
 ├── components/
-│   ├── ApplyForm.tsx            voice / text / symbol / gesture / gaze switcher
-│   └── ApplicationView.tsx      score card + fingerprint + fraud + attest UI
+│   ├── ApplyForm.tsx               6-mode pitch input switcher
+│   ├── ApplicationView.tsx         Full application view with scores + avatar
+│   ├── AvatarReader.tsx            SpatialReal 3D avatar with TTS lip-sync
+│   ├── FaceIdCapture.tsx           MediaPipe face verification + liveness
+│   ├── LiveGestureCapture.tsx      Real-time gesture + ASL recognition
+│   └── AslVideoDemo.tsx            Video-based ASL transcription UI
 ├── lib/
-│   ├── github.ts                GitHub REST + sub-score derivation (velocity, contributors,
-│   │                            engagement, star-health) — each 0–25
-│   ├── fraud.ts                 5 explainable heuristics: ghost repo, star spike, thin
-│   │                            contributor graph, AI-pitch tells, brand-new + viral
-│   ├── evaluator.ts             Z.AI primary (sponsor), Anthropic fallback, mock that
-│   │                            still uses real GitHub signals → never fails the demo
-│   ├── eas.ts                   Ethereum Attestation Service publish on Base Sepolia
-│   ├── store.ts                 filesystem-backed application store
-│   └── types.ts                 shared types
-└── scripts/register-schema.mjs  one-shot EAS schema register
+│   ├── evaluator.ts                LLM scoring (Z.AI → Anthropic → mock)
+│   ├── github.ts                   GitHub API fingerprinting
+│   ├── fraud.ts                    5 explainable fraud heuristics
+│   ├── face.ts                     Face descriptor matching + duplicate detection
+│   ├── asl.ts                      Rule-based ASL classifier (25 letters)
+│   ├── asl-vision.ts               GLM-4.5V ASL recognition prompts
+│   ├── vision.ts                   Image/video vision analysis
+│   ├── eas.ts                      EAS attestation on Base Sepolia
+│   ├── zai.ts                      Z.AI key pool with cooldown + failover
+│   ├── store.ts                    Filesystem JSON persistence
+│   └── types.ts                    Shared TypeScript types
+└── scripts/
+    └── register-schema.mjs         One-shot EAS schema registration
 ```
 
-### The scoring model (fully transparent)
+---
 
-Total = utility + innovation + technical + credibility, each **0–25**, total 0–100.
+## Quickstart
 
-- **Utility & Innovation** — LLM judgment, instructed to be skeptical and reward shipped code over promises.
-- **Technical** — derived from four GitHub signals, each 0–25 then averaged:
-  - **Velocity** — days with at least one commit in last 90 / 30 (clamped to 1.0)
-  - **Contributor diversity** — distinct contributors / 5 (clamped)
-  - **Engagement** — closed issues + recent PRs / 30 (clamped)
-  - **Star health** — penalised if stars without commits, stars on a 14-day-old repo, or stars spiked in last 30d
-- **Credibility** — LLM cross-references pitch claims against the GitHub fingerprint. Heavily penalised if a 1-contributor repo claims a "team" or 10k users.
+```bash
+git clone https://github.com/Kush614/ImpactLens.git
+cd ImpactLens
+npm install
+cp .env.example .env.local           # fill in at least ZAI_API_KEY
+npm run dev                          # http://localhost:3000
+```
 
-### Fraud signals (from `lib/fraud.ts`)
+That alone gives you the full demo loop: multimodal apply → GitHub fingerprint → AI scoring → fraud detection → reviewer panel → avatar narrator → mock on-chain attestation.
 
-| Flag | Severity | Trigger |
+### Environment Variables
+
+| Variable | Required? | Purpose |
 |---|---|---|
-| `ghost-repo` | high | ≥50 stars but <3 commits in 90d and <3 contributors |
-| `star-spike` | medium | >60% of total stars accumulated in last 30 days |
-| `thin-contributor-graph` | low | Pitch references "team"/"we" but repo has 1 contributor |
-| `ai-generated-pitch` | medium | 3+ LLM-typical phrases ("leverage", "cutting-edge", "unlock potential", …) |
-| `ghost-repo` (variant) | high | Repo created <14 days ago but already has 100+ stars |
+| `ZAI_API_KEY` | Recommended | Z.AI GLM-4.5/4.5V for evaluation + ASL recognition |
+| `ANTHROPIC_API_KEY` | Optional | Fallback evaluator when Z.AI is unavailable |
+| `OPENAI_API_KEY` | Optional | High-quality TTS for avatar lip-sync |
+| `GITHUB_TOKEN` | Optional | Boosts GitHub API rate limit from 60 to 5,000 req/h |
+| `SPATIALREAL_API_KEY` | Optional | 3D avatar narrator on application detail page |
+| `EAS_PRIVATE_KEY` | Optional | Real on-chain attestation on Base Sepolia |
+| `BASE_SEPOLIA_RPC_URL` | Optional | Default: `https://sepolia.base.org` |
 
-Every flag carries a concrete, human-verifiable detail string.
+**Zero-key mode**: The app works without any API keys — evaluation uses mock scoring based on real GitHub signals, attestation generates deterministic mock UIDs, ASL uses rule-based classifier, avatar falls back to browser speech synthesis.
 
----
+### On-Chain Attestation Setup
 
-## What's bonus / what's locked in
+```bash
+# 1. Fund a wallet from a faucet (0.01 ETH covers everything)
+# https://www.alchemy.com/faucets/base-sepolia
 
-**Locked in (works today, no keys needed):**
-- All 5 input modes (gesture/gaze are explicit previews — same downstream pipeline)
-- GitHub fingerprint (60 req/h without token, 5k/h with `GITHUB_TOKEN`)
-- 5 fraud heuristics, fully deterministic
-- Mock attestation UID (keccak of stable inputs) so the on-chain UX still demos
+# 2. Add to .env.local
+EAS_PRIVATE_KEY=0x...
+BASE_SEPOLIA_RPC_URL=https://sepolia.base.org
 
-**Unlocked by env vars:**
-- Real LLM scoring (`ZAI_API_KEY` or `ANTHROPIC_API_KEY`)
-- Real on-chain attestation (`EAS_PRIVATE_KEY` + `EAS_SCHEMA_UID`)
-
-**Out of scope for the 12-hour build (acknowledged):**
-- Wallet-graph sybil detection (Etherscan side trip)
-- Deepfake detection on video pitches (would plug in DeepfakeBench)
-- Full MediaPipe gesture/eye-gaze runtime
+# 3. Register the schema
+npm run register:schema
+# → Paste the printed UID into EAS_SCHEMA_UID and NEXT_PUBLIC_EAS_SCHEMA_UID
+```
 
 ---
 
-## Why this wins the GCC track specifically
+## Demo Flow (90 seconds)
 
-GCC's published criteria call for projects that **"meaningfully serve decentralized organizations and the public goods ecosystem"** with focus on **DAO governance, fund allocation, impact evaluation, AI safety and trust, organizational workflow optimization** — and require **open-source submissions**. ImpactLens hits **all five** in a single product:
+1. **Open `/`** — read the manifesto and the impact counters (1B / $140M / 30% / 0).
+2. **Click "Apply for a grant" → choose "Symbol board"**. Tap semantic tiles to compose a pitch without typing a word. Submit.
+3. **Switch to ASL mode** → fingerspell your project name using hand signs in front of the camera. Watch letters appear in real-time.
+4. **View the application page** → click *Run evaluation*. Watch the system: fetch GitHub fingerprint → run fraud heuristics → score with AI → render the 3D avatar narrator reading results aloud with lip-sync.
+5. **Submit a fake project** for contrast — paste a brand-new repo with suspicious star patterns. Watch fraud flags surface and credibility score drop.
+6. **Click "Publish attestation"** — the on-chain receipt is permanent and verifiable.
+7. **Open the Reviewer panel** — applications sorted by score, fraud-flagged ones clearly surfaced.
 
-- **DAO governance**: reviewer panel is the governance UI
-- **Fund allocation**: composite score is the allocation signal
-- **Impact evaluation**: the entire product
-- **AI safety & trust**: fraud heuristics + credibility cross-check + mock-by-default attestation
-- **Workflow optimisation**: replaces hours of human review per application
+---
 
-Open-source MIT, ready to drop into `gcc-foundation/gcc-openclaw-grants` issue tracker.
+## API Endpoints
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET/POST | `/api/applications` | List all or create new application |
+| GET/PATCH | `/api/applications/[id]` | Get or update a specific application |
+| POST | `/api/evaluate` | Full pipeline: GitHub → fraud → LLM → scores |
+| POST | `/api/github/analyze` | GitHub repository fingerprinting |
+| POST | `/api/attest` | Publish EAS attestation on Base Sepolia |
+| POST | `/api/asl/recognize` | Single-image ASL letter recognition (GLM-4.5V) |
+| POST | `/api/asl/transcribe-video` | Multi-frame ASL → English sentence |
+| POST | `/api/vision/analyze` | Image analysis via vision model |
+| POST | `/api/vision/analyze-video` | Video keyframe analysis |
+| POST | `/api/transcribe` | Audio/video speech-to-text |
+| POST | `/api/avatar/tts` | Text-to-speech (OpenAI → Z.AI → Edge TTS) |
+| POST | `/api/avatar/session-token` | SpatialReal avatar auth token |
+| POST | `/api/uploads/video` | Video file upload |
+| GET | `/api/videos/[id]` | Stream uploaded video |
+
+---
+
+## What Works Without API Keys
+
+| Feature | Without keys | With keys |
+|---|---|---|
+| All 6 input modes | Yes | Yes |
+| GitHub fingerprint | Yes (60 req/h) | Yes (5k req/h with `GITHUB_TOKEN`) |
+| Fraud detection | Yes (fully deterministic) | Yes |
+| ASL rule-based (25 letters) | Yes | Yes |
+| ASL AI recognition (full A-Z) | No | Yes (`ZAI_API_KEY`) |
+| LLM impact scoring | Mock (GitHub-signal based) | Full AI scoring |
+| Avatar narrator | Browser speechSynthesis | 3D avatar + lip-sync |
+| On-chain attestation | Deterministic mock UID | Real Base Sepolia tx |
+| Face verification | Yes (MediaPipe runs locally) | Yes |
+
+---
+
+## Why This Wins
+
+**GCC's published criteria** call for projects that meaningfully serve decentralized organizations and the public goods ecosystem:
+
+- **DAO governance** → reviewer panel is the governance UI
+- **Fund allocation** → composite score is the allocation signal
+- **Impact evaluation** → the entire product
+- **AI safety & trust** → fraud heuristics + credibility cross-check + attestation
+- **Workflow optimization** → replaces hours of human review per application
+
+**Voice & Vision track** → 6 multimodal input modes including ASL, gesture, symbol board, and voice — true accessibility-first design.
+
+**AI Native track** → the output isn't a chat — it's a **portable, verifiable, fraud-resistant on-chain attestation**.
 
 ---
 
 ## License
 
-MIT.
+MIT

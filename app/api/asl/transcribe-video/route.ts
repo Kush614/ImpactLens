@@ -9,7 +9,7 @@ const Body = z.object({
   frames: z
     .array(z.string().startsWith("data:image/").max(8 * 1024 * 1024))
     .min(1)
-    .max(12),
+    .max(20),
 });
 
 export async function POST(req: NextRequest) {

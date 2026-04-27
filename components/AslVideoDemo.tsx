@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 
-const FRAME_COUNT = 24;
-const CONCURRENCY = 4;
+const FRAME_COUNT = 16;
+const CONCURRENCY = 8;
 const PLAYBACK_MS_PER_LETTER = 520;
 const PLAYBACK_MS_PER_SPACE  = 360;
 
@@ -56,7 +56,7 @@ export default function AslVideoDemo() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           // Cap to 12 frames for the multi-image batch (model limit-friendly)
-          frames: pickEvenly(frames.map((f) => f.thumb), 12),
+          frames: pickEvenly(frames.map((f) => f.thumb), 16),
         }),
       });
       const data = await r.json();
@@ -179,7 +179,7 @@ export default function AslVideoDemo() {
     const w = v.videoWidth || 640;
     const h = v.videoHeight || 480;
     const c = document.createElement("canvas");
-    const tw = 360;
+    const tw = 480;
     c.width = tw;
     c.height = Math.round((tw * h) / w);
     const ctx = c.getContext("2d")!;
@@ -191,7 +191,7 @@ export default function AslVideoDemo() {
       out.push({
         index: i,
         t,
-        thumb: c.toDataURL("image/jpeg", 0.78),
+        thumb: c.toDataURL("image/jpeg", 0.85),
         status: "pending",
         letter: null,
         confidence: 0,
@@ -262,7 +262,7 @@ export default function AslVideoDemo() {
     let last: string | null = null;
     let lastConf = 0;
     for (const f of sorted) {
-      if (!f.letter || f.confidence < 0.55) {
+      if (!f.letter || f.confidence < 0.45) {
         if (last) {
           // pause/gap → word break
           if (out && !out.endsWith(" ")) out += " ";
@@ -524,7 +524,7 @@ export default function AslVideoDemo() {
             </div>
           </div>
           <p className="text-[11px] text-white/50 mb-3 leading-snug">
-            Sends up to 12 keyframes to GLM-4.5V in one batch and asks for the English sentence —
+            Sends up to 16 keyframes to GLM-4.5V in one batch and asks for the English sentence —
             so full ASL signs (HELLO, THANK_YOU) collapse into words instead of staying as
             individual letters. Complementary to the per-frame transcript above.
           </p>
